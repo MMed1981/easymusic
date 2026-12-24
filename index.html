@@ -114,10 +114,26 @@
   .tips li{margin-bottom:6px}
   .tips button{padding:4px 9px;font-size:13px;margin-left:6px}
   #scEdit{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px}
+  #installCard{border-color:var(--acc)}
+  #installCard ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5}
+  #installDiag{font-size:11px;margin-top:10px;opacity:.75}
 </style>
 </head>
 <body>
 <main>
+  <!-- Installazione dell'app (nascosta quando è già installata) -->
+  <section class="card" id="installCard" hidden>
+    <div class="row">
+      <b class="grow">Installa EasyMusic sul telefono</b>
+      <button id="installClose" title="Chiudi">✕</button>
+    </div>
+    <div class="row" id="installReady" hidden>
+      <button id="installBtn" class="primary grow">⬇︎ Installa EasyMusic</button>
+    </div>
+    <div id="installHelp" class="hint" hidden></div>
+    <div id="installDiag" class="hint"></div>
+  </section>
+
   <h1>Pratica su YouTube</h1>
   <p class="sub">Prototipo della modalità YouTube: player ufficiale, loop A-B, velocità, metronomo sincronizzato, accordatore.</p>
 
@@ -1570,8 +1586,69 @@ renderAll(); renderStrings(null); renderPl();
 </script>
 <script src="score.js"></script>
 <script>
-/* app installabile: il service worker richiede HTTPS (o localhost) */
-if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
+/* ---------- Installazione dell'app ----------
+   Chrome segnala che l'app si può installare con l'evento beforeinstallprompt: allora compare il
+   pulsante. Se dopo qualche secondo non arriva, mostriamo come installarla a mano e una riga di
+   diagnostica (service worker, manifest, browser) per capire cosa la blocca. */
+(() => {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const diag = { sw: "…", manifest: "…" };
+  let prompt = null;
+  const show = () => { if (!standalone && localStorage.getItem("installHidden") !== "1") $("installCard").hidden = false; };
+  const renderDiag = () => {
+    const ua = navigator.userAgent;
+    const browser = /SamsungBrowser/.test(ua) ? "Samsung Internet" : /; wv\)/.test(ua) ? "browser interno di un'altra app"
+      : /EdgA/.test(ua) ? "Edge" : /Firefox/.test(ua) ? "Firefox" : /OPR/.test(ua) ? "Opera"
+      : /Chrome\/(\d+)/.test(ua) ? "Chrome " + ua.match(/Chrome\/(\d+)/)[1] : "sconosciuto";
+    $("installDiag").textContent = "Diagnostica: browser " + browser + " · service worker " + diag.sw +
+      " · manifest " + diag.manifest + " · installabile " + (prompt ? "sì" : "non ancora segnalato");
+  };
+  const help = () => {
+    const ua = navigator.userAgent;
+    let h;
+    if (/; wv\)/.test(ua) || /FBAN|FBAV|Instagram|Line\//.test(ua))
+      h = "Sei nel browser interno di un'altra app (WhatsApp, Telegram, Gmail…), che non può installare. Tocca ⋮ → <b>Apri in Chrome</b>, oppure apri Chrome e scrivi <b>mmed1981.github.io/easymusic</b>.";
+    else if (/SamsungBrowser/.test(ua))
+      h = "Su Samsung Internet: tocca ☰ in basso → <b>Aggiungi pagina a</b> → <b>Schermata Home</b>. Oppure apri questa pagina con Chrome.";
+    else if (/Firefox/.test(ua))
+      h = "Su Firefox: tocca ⋮ → <b>Installa</b> (o <b>Aggiungi a schermata Home</b>).";
+    else
+      h = "Il pulsante non è ancora comparso. Prova a mano: tocca ⋮ in alto a destra → <b>Aggiungi a schermata Home</b> (a volte dentro <i>Trasmetti, salva e condividi</i>) e scegli <b>Installa</b>. Se non c'è, ricarica la pagina e tocca un punto qualsiasi: Chrome a volte aspetta un'interazione.";
+    $("installHelp").innerHTML = h; $("installHelp").hidden = false;
+  };
+
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); prompt = e;
+    $("installReady").hidden = false; $("installHelp").hidden = true;
+    localStorage.removeItem("installHidden"); show(); renderDiag();
+  });
+  window.addEventListener("appinstalled", () => {
+    prompt = null; $("installReady").hidden = true;
+    $("installHelp").innerHTML = "Installata! Trovi <b>EasyMusic</b> tra le app del telefono."; $("installHelp").hidden = false;
+  });
+  $("installBtn").onclick = async () => {
+    if (!prompt) return;
+    const p = prompt; prompt = null;
+    await p.prompt();
+    const { outcome } = await p.userChoice;
+    $("installReady").hidden = true;
+    if (outcome !== "accepted") { $("installHelp").textContent = "Installazione annullata. Ricarica la pagina per riprovare."; $("installHelp").hidden = false; }
+    renderDiag();
+  };
+  $("installClose").onclick = () => { $("installCard").hidden = true; localStorage.setItem("installHidden", "1"); };
+
+  // service worker (richiede HTTPS o localhost): necessario per l'uso offline
+  if (!("serviceWorker" in navigator)) diag.sw = "non supportato";
+  else if (!window.isSecureContext) diag.sw = "serve HTTPS";
+  else navigator.serviceWorker.register("sw.js")
+    .then(r => { diag.sw = "ok"; renderDiag(); })
+    .catch(e => { diag.sw = "errore (" + e.message.slice(-60) + ")"; renderDiag(); });
+  fetch("manifest.webmanifest", { cache: "no-store" }).then(r => r.json())
+    .then(m => { diag.manifest = m.icons && m.start_url ? "ok" : "incompleto"; renderDiag(); })
+    .catch(() => { diag.manifest = "non leggibile"; renderDiag(); });
+  renderDiag();
+  if (!standalone) setTimeout(() => { if (!prompt) { show(); help(); renderDiag(); } }, 4000);
+})();
 </script>
 </body>
 </html>
