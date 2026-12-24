@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EasyMusic</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EasyMusic">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+  :root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--text:#e8eaf0;--mute:#8b93a7;--acc:#4f8cff;--ok:#2ecc71;--warn:#f5a623;--bad:#ff5c5c}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent}
+  main{max-width:560px;margin:0 auto;padding:16px 14px 48px}
+  h1{font-size:20px;margin:4px 0 2px}
+  .sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:0 0 10px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row + .row{margin-top:10px}
+  .grow{flex:1}
+  input[type=text],input[type=number],select{background:#0f1218;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font-size:16px}
+  input[type=text]{flex:1;min-width:0}
+  input[type=number]{width:84px}
+  input[type=range]{flex:1;accent-color:var(--acc)}
+  button{background:#232836;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer;touch-action:manipulation}
+  button.primary,button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  button:disabled{opacity:.35;cursor:default}
+  .player{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+  .player > *{position:absolute;inset:0;width:100%;height:100%}
+  .empty{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center;padding:20px}
+  .time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+  .label{color:var(--mute);font-size:13px;min-width:92px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{padding:8px 11px;font-size:14px}
+  .bpm{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;min-width:110px;text-align:center}
+  .dots{display:flex;gap:8px;justify-content:center;margin:6px 0 2px}
+  .dot{width:16px;height:16px;border-radius:50%;background:#2a2f3a;transition:background .05s}
+  .dot.hit{background:var(--acc)}
+  .dot.hit.accent{background:var(--warn)}
+  .hint{color:var(--mute);font-size:12px;margin-top:8px;line-height:1.4}
+  .note{font-size:56px;font-weight:700;text-align:center;line-height:1}
+  .note small{font-size:18px;color:var(--mute);font-weight:500;margin-left:6px}
+  .meter{position:relative;height:34px;margin:14px 0 6px;border-radius:8px;background:linear-gradient(90deg,#3a1f24,#2a2f3a 40%,#1f3a2a 50%,#2a2f3a 60%,#3a1f24)}
+  .meter .center{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ok);transform:translateX(-1px)}
+  .meter .needle{position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;background:var(--text);left:50%;transform:translateX(-2px);transition:left .08s linear}
+  .scale{display:flex;justify-content:space-between;color:var(--mute);font-size:11px}
+  .readout{text-align:center;color:var(--mute);font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
+  .strings button.near{border-color:var(--warn)}
+  .strings button.tuned{background:var(--ok);border-color:var(--ok);color:#06210f}
+  .err{color:var(--bad);font-size:13px;margin-top:8px}
+  .pl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .pl li{display:flex;align-items:center;gap:10px;padding:6px;border-radius:10px;border:1px solid transparent;cursor:pointer}
+  .pl li:hover{background:#1f2430}
+  .pl li.cur{border-color:var(--acc);background:#1a2233}
+  .pl img{width:64px;height:36px;border-radius:6px;object-fit:cover;background:#000;flex:none}
+  .pl .t{flex:1;min-width:0}
+  .pl .t b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pl .t span{font-size:12px;color:var(--mute)}
+  .pl button{padding:6px 9px;font-size:13px;background:transparent;border-color:transparent;color:var(--mute)}
+  .pl button:hover{color:var(--text);border-color:var(--line)}
+  .plEmpty{color:var(--mute);font-size:13px;margin-top:6px}
+  .detect{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .bar{height:8px;border-radius:4px;background:#2a2f3a;overflow:hidden;margin-top:10px}
+  .bar > div{height:100%;width:0;background:var(--acc);transition:width .1s linear}
+  .bar.lvl{margin-top:0}
+  .bar.lvl > div{background:var(--ok)}
+  .result{text-align:center;font-size:15px;margin-top:10px;line-height:1.5}
+  .result b{font-size:20px}
+  .tabs{display:flex;gap:6px;margin:10px 0}
+  .tabs button{flex:1;padding:9px 6px;font-size:14px}
+  .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .src input[type=file]{width:100%;color:var(--mute);font-size:14px}
+  .check{font-size:14px;gap:10px;flex-wrap:nowrap;align-items:flex-start}
+  .check input{margin-top:3px;flex:none}
+  #pcGo.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+  #recBtn.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+  .stem{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .stem .nm{width:118px;font-size:14px}
+  .stem .nm small{display:block;color:var(--mute);font-size:11px}
+  .stem button{padding:6px 10px;font-size:13px;font-weight:700}
+  .stem button.m.on{background:var(--bad);border-color:var(--bad);color:#fff}
+  .stem button.s.on{background:var(--warn);border-color:var(--warn);color:#241500}
+  .stem.off .nm{opacity:.45}
+  .mixhead{margin-top:14px}
+  .sctr{position:sticky;top:0;z-index:3;background:var(--card);margin-top:12px;padding:6px 0}
+  .sctr #scPlayPause{min-width:64px;font-size:18px}
+  #scoreView{margin-top:4px;max-height:62vh;overflow-y:auto;background:#fbfaf6;border-radius:10px;padding:4px 0;color:#1d1d1f}
+  #scoreView svg{display:block;width:100%}
+  #scoreView .nt{cursor:pointer}
+  #scoreView .nt.weak{opacity:.45}
+  #scoreView .nt.sel{fill:#1c64f2;color:#1c64f2}
+  #scoreView .tabn{font:600 11px -apple-system,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+  #scoreView .tabbg{fill:#fbfaf6}
+  #scoreView .edited .tabn, #scoreView .nt.edited{text-decoration:underline}
+  #scoreView .nt.r-ok{fill:#1a9b4b;color:#1a9b4b}
+  #scoreView .nt.r-time{fill:#c77700;color:#c77700}
+  #scoreView .nt.r-oct{fill:#2b8a9e;color:#2b8a9e}
+  #scoreView .nt.r-wrong{fill:#d63031;color:#d63031}
+  #scoreView .nt.r-miss{fill:#9aa0a6;color:#9aa0a6;opacity:.55}
+  #scoreView .nt.r-skip{opacity:.35}
+  #scoreView .nt.cur{fill:#7c3aed!important;color:#7c3aed!important;opacity:1}
+  #scoreView .barres{fill:#d63031;opacity:.06}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+  .legend .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:-6px}
+  .sw.ok{background:#1a9b4b}.sw.time{background:#c77700}.sw.oct{background:#2b8a9e}.sw.wrong{background:#d63031}.sw.miss{background:#9aa0a6}
+  .tips{margin:10px 0 0;padding-left:18px;font-size:14px;line-height:1.45}
+  .tips li{margin-bottom:6px}
+  .tips button{padding:4px 9px;font-size:13px;margin-left:6px}
+  #scEdit{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Pratica su YouTube</h1>
+  <p class="sub">Prototipo della modalità YouTube: player ufficiale, loop A-B, velocità, metronomo sincronizzato, accordatore.</p>
+
+  <!-- Brano -->
+  <section class="card">
+    <h2>Brano</h2>
+    <div class="row">
+      <input id="url" type="text" placeholder="Incolla un link YouTube" autocomplete="off">
+      <button id="load" class="primary">Apri</button>
+    </div>
+    <div id="urlErr" class="err" hidden>Link non riconosciuto.</div>
+    <div id="ytErr" class="err" hidden>
+      <span id="ytErrText"></span>
+      <div class="row"><button id="ytRetry">Riprova</button></div>
+    </div>
+    <div class="row">
+      <div class="player grow"><div id="player" class="empty">Nessun video caricato</div></div>
+    </div>
+    <div class="row">
+      <button id="play" disabled>▶︎ Play</button>
+      <button id="back5" disabled>−5 s</button>
+      <button id="fwd5" disabled>+5 s</button>
+      <span class="grow"></span>
+      <span id="now" class="time">0:00.0</span>
+    </div>
+    <div class="row">
+      <button id="saveSong" disabled>☆ Salva nei miei brani</button>
+    </div>
+  </section>
+
+  <!-- I miei brani -->
+  <section class="card">
+    <h2>I miei brani <span id="plCount"></span></h2>
+    <div class="row" id="plSearchRow" hidden>
+      <input id="plSearch" type="text" placeholder="Cerca tra i brani salvati" autocomplete="off">
+    </div>
+    <ul id="pl" class="pl"></ul>
+    <div id="plEmpty" class="plEmpty">Nessun brano salvato. Apri un video e premi “Salva nei miei brani”.</div>
+  </section>
+
+  <!-- Separazione tracce -->
+  <section class="card" id="stemsCard">
+    <h2>Separa le tracce</h2>
+    <div id="srvStatus" class="hint" style="margin-top:0"></div>
+    <div class="tabs">
+      <button data-src="file" class="on">📁 File audio</button>
+      <button data-src="ext">🎚 Fonte esterna</button>
+      <button data-src="mic">🎙 Microfono</button>
+    </div>
+    <div id="srcFile" class="src">
+      <input type="file" id="fileIn" accept="audio/*,video/*">
+      <p class="hint">MP3, M4A, WAV, FLAC o anche un video: viene usata solo la parte audio.</p>
+    </div>
+    <div id="srcExt" class="src" hidden>
+      <div class="row">
+        <select id="devSel" class="grow"><option value="">Ingresso predefinito</option></select>
+        <button id="devRefresh" title="Aggiorna l'elenco">↻</button>
+      </div>
+      <p class="hint">Collega l'uscita di un lettore, di un mixer o di un altro telefono a un'interfaccia audio (o all'ingresso linea), scegli l'ingresso e registra il brano. È il modo migliore per avere anche il basso pulito.</p>
+    </div>
+    <div id="srcMic" class="src" hidden>
+      <label class="row check"><input type="checkbox" id="micSync" checked> Registra mentre suona il video YouTube: le tracce restano sincronizzate al video</label>
+      <p class="hint">Volume alto, niente cuffie. Se puoi, fai suonare il video da casse esterne: dall'altoparlante del telefono il basso si sente poco. Se hai impostato A-B registra quel tratto, altrimenti finché premi Ferma.</p>
+    </div>
+    <div id="recBox" hidden>
+      <div class="row">
+        <button id="recBtn">● Registra</button>
+        <span id="recTime" class="time">0:00</span>
+        <div class="bar grow lvl"><div id="recLvl"></div></div>
+      </div>
+    </div>
+    <div id="pendingInfo" class="hint"></div>
+    <div class="row" hidden>
+      <span class="label">Qualità</span>
+      <select id="sepQuality" class="grow">
+        <option value="standard" selected>Standard</option>
+      </select>
+    </div>
+    <div class="row"><button id="sepGo" class="primary" disabled>Separa le tracce</button><span id="sepEta" class="hint" style="margin:0"></span></div>
+    <div id="sepBox" hidden>
+      <div class="bar"><div id="sepProg"></div></div>
+      <div id="sepStatus" class="hint"></div>
+      <div class="row"><button id="sepCancel" hidden>Annulla</button></div>
+    </div>
+
+    <div id="mixer" hidden>
+      <div class="row mixhead"><b id="mixTitle" class="grow"></b><span id="mixLink" class="hint" style="margin:0"></span></div>
+      <div id="stemRows"></div>
+      <div id="xoRow" hidden>
+        <div class="row">
+          <label class="row check grow" style="margin:0"><input type="checkbox" id="xoOn"> Sposta nel basso i gravi finiti nella chitarra</label>
+          <select id="xoFreq">
+            <option value="150">sotto 150 Hz</option><option value="200">sotto 200 Hz</option>
+            <option value="250" selected>sotto 250 Hz</option><option value="300">sotto 300 Hz</option>
+          </select>
+        </div>
+        <p class="hint">Se senti il basso nella traccia della chitarra: la parte grave della chitarra passa al canale del basso e segue i suoi M, S e volume. Succede soprattutto con le registrazioni dal microfono, dove gli altoparlanti non riproducono le note più basse.</p>
+      </div>
+      <div class="row">
+        <button id="mixPlay">▶︎</button>
+        <input type="range" id="mixSeek" min="0" max="1000" value="0" class="grow">
+        <span id="mixTime" class="time">0:00</span>
+      </div>
+      <div class="row">
+        <span class="label">Velocità</span>
+        <select id="mixRate">
+          <option value="0.5">0,5×</option><option value="0.6">0,6×</option><option value="0.7">0,7×</option>
+          <option value="0.75">0,75×</option><option value="0.8">0,8×</option><option value="0.9">0,9×</option>
+          <option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option>
+        </select>
+        <button id="mixA">A</button><button id="mixB">B</button><button id="mixLoop">Loop</button>
+      </div>
+      <div class="row">
+        <button id="mixFollow" hidden>Suona con il video</button>
+        <button id="mixBpm">Rileva BPM dalla batteria</button>
+        <button id="mixScore">🎼 Spartito e tab del basso</button>
+      </div>
+      <div id="mixMsg" class="hint"></div>
+    </div>
+
+    <div id="recentBox" hidden>
+      <h2 style="margin-top:16px">Separazioni salvate</h2>
+      <ul id="jobList" class="pl"></ul>
+    </div>
+  </section>
+
+  <!-- Spartito e tab -->
+  <section class="card" id="scoreCard" hidden>
+    <h2>Spartito e tab del basso</h2>
+    <div class="row"><b id="scoreTitle" class="grow"></b><button id="scoreClose" title="Chiudi">✕</button></div>
+    <div id="scoreInfo" class="hint"></div>
+    <div id="scoreMsg" class="hint"></div>
+    <div class="row">
+      <span class="label">Tempo</span>
+      <div class="chips">
+        <button id="scHalf" title="Il tempo rilevato è il doppio di quello vero">÷2</button>
+        <button id="scDouble" title="Il tempo rilevato è la metà di quello vero">×2</button>
+        <button id="scShiftL" title="Il primo tempo della battuta è un battito prima">◀ battere</button>
+        <button id="scShiftR" title="Il primo tempo della battuta è un battito dopo">battere ▶</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="label">Basso</span>
+      <select id="scStrings"><option value="4">4 corde (Mi La Re Sol)</option><option value="5">5 corde (Si Mi La Re Sol)</option></select>
+      <label class="row check" style="margin:0"><input type="checkbox" id="scFollow" checked> Segui</label>
+    </div>
+    <label class="row check" style="margin-top:8px"><input type="checkbox" id="scWeak"> Mostra anche le note incerte (più deboli, forse resti di altri strumenti)</label>
+    <div id="scTransport" class="row sctr">
+      <button id="scPrevBar" title="Torna all'inizio della battuta (premi di nuovo per quella prima)">⏮</button>
+      <button id="scPlayPause" class="primary" title="Play / pausa (barra spaziatrice)">▶︎</button>
+      <button id="scNextBar" title="Battuta successiva">⏭</button>
+      <span id="scPos" class="time grow"></span>
+    </div>
+    <div id="scoreView"></div>
+    <div id="scEdit" hidden>
+      <div class="row"><b id="scNoteName" class="grow"></b><button id="scDeselect" title="Chiudi">✕</button></div>
+      <div class="chips" style="margin-top:8px">
+        <button id="scPlay">▶︎ Da qui</button><button id="scLoopBar">🔁 Loop battuta</button>
+        <button id="scDown">−½ tono</button><button id="scUp">+½ tono</button>
+        <button id="scOctDown">−8va</button><button id="scOctUp">+8va</button>
+        <button id="scString">Altra corda</button><button id="scDel">Elimina</button><button id="scReset" hidden>Ripristina</button>
+      </div>
+    </div>
+    <div id="pcBox" class="detect">
+      <h2 style="margin:0 0 8px">Suona e confronta</h2>
+      <div class="row">
+        <span class="label">Battute</span>
+        <input type="number" id="pcFrom" min="1" value="1"> <span class="hint" style="margin:0">→</span> <input type="number" id="pcTo" min="1" value="8">
+        <select id="pcRate"><option value="1">1×</option><option value="0.9">0,9×</option><option value="0.8">0,8×</option><option value="0.75">0,75×</option><option value="0.6">0,6×</option><option value="0.5">0,5×</option></select>
+      </div>
+      <div class="row">
+        <span class="label">Ingresso</span>
+        <select id="pcDev" class="grow"><option value="">Ingresso predefinito</option></select>
+        <button id="pcDevRefresh" title="Aggiorna l'elenco">↻</button>
+      </div>
+      <label class="row check" style="margin-top:8px"><input type="checkbox" id="pcMuteBass" checked> Togli il basso originale mentre suoni</label>
+      <div class="row">
+        <button id="pcGo" class="primary">● Suona e registra</button>
+        <div class="bar lvl grow" style="margin:0"><div id="pcLvl"></div></div>
+      </div>
+      <div id="pcMsg" class="hint"></div>
+      <div id="pcResult" hidden>
+        <div id="pcSummary" class="result" style="text-align:left"></div>
+        <div class="legend hint"><span class="sw ok"></span>giusta <span class="sw time"></span>fuori tempo <span class="sw oct"></span>ottava diversa <span class="sw wrong"></span>nota sbagliata <span class="sw miss"></span>mancata</div>
+        <ul id="pcTips" class="tips"></ul>
+        <div class="row"><button id="pcReplay">▶︎ Riascolta la tua parte con le tracce</button><button id="pcClear">Togli i colori</button></div>
+        <div id="pcHistory" class="hint"></div>
+      </div>
+      <p class="hint">Prima parte una battuta di attacco, poi registra fino all'ultima battuta scelta. Usa le cuffie: il microfono deve sentire solo il tuo strumento. Col basso collegato alla scheda audio scegli il suo ingresso.</p>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="scXml">Scarica MusicXML</button><button id="scTxt">Scarica tab (.txt)</button>
+      <button id="scUndoAll" hidden>Annulla tutte le correzioni</button>
+    </div>
+    <p class="hint">Trascrizione automatica: tocca una nota per ascoltarla, correggerla o fare il loop della sua battuta. Il MusicXML si apre in MuseScore e si importa in Guitar Pro. La diteggiatura è una proposta che riduce gli spostamenti della mano.</p>
+  </section>
+
+  <!-- Loop & velocità -->
+  <section class="card">
+    <h2>Loop e velocità</h2>
+    <div class="row">
+      <button id="setA" disabled>Imposta A</button>
+      <span id="aT" class="time">A –</span>
+      <button id="setB" disabled>Imposta B</button>
+      <span id="bT" class="time">B –</span>
+    </div>
+    <div class="row">
+      <button id="loop" disabled>Loop A-B</button>
+      <button id="gotoA" disabled>Torna ad A</button>
+      <button id="clearAB" disabled>Azzera</button>
+    </div>
+    <div class="row">
+      <span class="label">Velocità</span>
+      <div id="rates" class="chips"></div>
+    </div>
+    <p class="hint">La velocità cambia senza alterare l'intonazione (lo fa il player YouTube).</p>
+  </section>
+
+  <!-- Metronomo -->
+  <section class="card">
+    <h2>Metronomo</h2>
+    <div class="row" style="justify-content:center">
+      <button id="bpmDown">−</button>
+      <div id="bpmView" class="bpm">100</div>
+      <button id="bpmUp">+</button>
+    </div>
+    <div id="dots" class="dots"></div>
+    <div class="row" style="justify-content:center">
+      <button id="metro" class="primary">Avvia metronomo</button>
+      <button id="tap">Tap tempo</button>
+    </div>
+    <div class="detect">
+      <div class="row" style="justify-content:center">
+        <button id="detect">🎙 Rileva BPM dal microfono</button>
+      </div>
+      <div id="detectBox" hidden>
+        <div class="bar"><div id="detectProg"></div></div>
+        <div class="row">
+          <span class="label" style="min-width:auto">Livello</span>
+          <div class="bar grow lvl"><div id="detectLvl"></div></div>
+        </div>
+        <div id="detectStatus" class="hint"></div>
+      </div>
+      <div id="detectRes" hidden>
+        <div id="detectText" class="result"></div>
+        <div class="row" style="justify-content:center">
+          <button id="half">÷2</button>
+          <button id="double">×2</button>
+          <button id="undoDetect">Annulla</button>
+        </div>
+      </div>
+      <p class="hint" id="detectHint">Avvia il video a volume alto, senza cuffie: il telefono ascolta e imposta BPM e battere da solo.
+        Se hai impostato A-B analizza quel tratto, altrimenti 20 secondi dalla posizione attuale. Funziona meglio su una parte con la batteria.</p>
+    </div>
+    <div class="row">
+      <span class="label">BPM</span>
+      <input id="bpm" type="number" min="30" max="300" step="0.1" value="100">
+      <span class="label" style="min-width:auto">Battiti/misura</span>
+      <select id="beats"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select>
+    </div>
+    <div class="row">
+      <button id="follow" class="on">Segui il video</button>
+      <button id="downbeat" disabled>Questo è il battere</button>
+    </div>
+    <div class="row">
+      <span class="label">Compensazione</span>
+      <input id="comp" type="range" min="-250" max="250" step="5" value="0">
+      <span id="compV" class="time" style="min-width:56px;text-align:right">0 ms</span>
+    </div>
+    <div class="row">
+      <span class="label">Volume</span>
+      <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7">
+    </div>
+    <p class="hint">Con “Segui il video” il click è agganciato al tempo del video: segue pause, salti, loop e cambi di velocità.
+      Batti <b>Tap tempo</b> a tempo con il brano mentre suona: calcola i BPM e allinea la fase. Poi premi <b>Questo è il battere</b> sul primo tempo di una battuta.
+      Se il click arriva in ritardo, sposta la compensazione verso destra.</p>
+  </section>
+
+  <!-- Accordatore -->
+  <section class="card">
+    <h2>Accordatore</h2>
+    <div class="row">
+      <select id="inst" class="grow">
+        <option value="guitar">Chitarra (Mi La Re Sol Si Mi)</option>
+        <option value="bass4">Basso 4 corde (Mi La Re Sol)</option>
+        <option value="bass5">Basso 5 corde (Si Mi La Re Sol)</option>
+        <option value="uke">Ukulele (Sol Do Mi La)</option>
+        <option value="chrom">Cromatico</option>
+      </select>
+      <span class="label" style="min-width:auto">La</span>
+      <input id="a4" type="number" min="415" max="466" step="1" value="440">
+      <span class="time">Hz</span>
+    </div>
+    <div class="row" style="justify-content:center">
+      <button id="mic" class="primary">Attiva microfono</button>
+    </div>
+    <div id="micErr" class="err" hidden></div>
+    <div class="note" id="noteName" style="margin-top:12px">–</div>
+    <div class="meter"><div class="center"></div><div class="needle" id="needle"></div></div>
+    <div class="scale"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div>
+    <div class="readout" id="readout">— Hz · — cent</div>
+    <div class="row strings chips" id="strings" style="justify-content:center"></div>
+  </section>
+</main>
+
+<script src="local.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- Audio context (sbloccato al primo tocco, necessario su iOS) ---------- */
+let ctx = null;
+function audio() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+document.addEventListener("pointerdown", () => audio(), { once: true });
+
+/* ---------- Utilità ---------- */
+function fmt(t) {
+  if (t == null || isNaN(t)) return "–";
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+}
+function parseId(s) {
+  s = s.trim();
+  const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(s) ? s : null;
+}
+
+/* ---------- Stato per brano (salvato in locale) ---------- */
+const st = { bpm: 100, beats: 4, offset: 0, comp: 0, A: null, B: null, stems: null };
+let videoId = null;
+function save() {
+  if (!videoId) return;
+  localStorage.setItem("yt:" + videoId, JSON.stringify(st));
+  if (inPl(videoId)) renderPl(); // aggiorna BPM/loop mostrati nella lista
+}
+function restore(id) {
+  const saved = JSON.parse(localStorage.getItem("yt:" + id) || "null");
+  Object.assign(st, { bpm: 100, beats: 4, offset: 0, comp: st.comp, A: null, B: null, stems: null }, saved || {});
+  renderAll();
+  // tracce già separate per questo video: riapre il mixer
+  if (st.stems && typeof openJob === "function") openJob(st.stems, true);
+}
+
+/* ---------- Player YouTube (IFrame API ufficiale) ---------- */
+let player = null, ready = false, playing = false, apiReady = false, pendingId = null;
+let apiScript = null, apiTimer = null, readyTimer = null;
+const NET_HELP = "Non riesco a raggiungere YouTube (www.youtube.com) da questo browser. " +
+  "Controlla di essere online e prova ad aprire youtube.com in un'altra scheda. Se non si apre nemmeno lì, " +
+  "il blocco è nel browser o nella rete: DNS sicuro del browser, VPN, iCloud Private Relay, blocco pubblicità o filtro famiglia del router.";
+function ytError(msg) { $("ytErrText").textContent = msg; $("ytErr").hidden = !msg; }
+
+window.onYouTubeIframeAPIReady = () => {
+  apiReady = true; clearTimeout(apiTimer); ytError("");
+  if (pendingId) createPlayer(pendingId);
+};
+function loadApi() {
+  if (apiScript) apiScript.remove();
+  clearTimeout(apiTimer);
+  apiScript = document.createElement("script");
+  apiScript.src = "https://www.youtube.com/iframe_api?t=" + Date.now();
+  apiScript.onerror = () => ytError(NET_HELP);
+  apiTimer = setTimeout(() => { if (!apiReady) ytError(NET_HELP); }, 10000);
+  document.head.appendChild(apiScript);
+}
+loadApi();
+$("ytRetry").onclick = () => {
+  ytError("");
+  if (!apiReady) loadApi();                       // la libreria non era arrivata
+  else if (videoId) rebuildPlayer(videoId);       // libreria ok, il player non si era caricato
+};
+function rebuildPlayer(id) {
+  if (player && player.destroy) try { player.destroy(); } catch (e) {}
+  player = null; ready = false; playing = false;
+  const box = document.querySelector(".player");
+  box.innerHTML = '<div id="player"></div>';
+  createPlayer(id);
+}
+const YT_ERRORS = {
+  2: "Il link del video non è valido.",
+  5: "Il video non si può riprodurre nel player incorporato (errore HTML5).",
+  100: "Video non trovato: è stato rimosso o è privato.",
+  101: "Il proprietario non permette di riprodurre questo video fuori da YouTube. Succede spesso con i video musicali ufficiali: cerca un'altra versione (audio ufficiale, live, cover).",
+  150: "Il proprietario non permette di riprodurre questo video fuori da YouTube. Succede spesso con i video musicali ufficiali: cerca un'altra versione (audio ufficiale, live, cover).",
+  153: "YouTube ha rifiutato la richiesta perché la pagina non invia la sua provenienza. Aprila da http://localhost:8765 e non come file."
+};
+
+function createPlayer(id) {
+  clearTimeout(readyTimer);
+  // se il riquadro del player non si carica entro 15 s, quasi sempre è la rete/DNS
+  readyTimer = setTimeout(() => { if (!ready) ytError(NET_HELP); }, 15000);
+  player = new YT.Player("player", {
+    videoId: id,
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
+    events: {
+      onError: e => ytError(YT_ERRORS[e.data] || "Errore del player YouTube (codice " + e.data + ")."),
+      onReady: () => { ready = true; clearTimeout(readyTimer); ytError(""); enableControls(true); renderRates(); updateTitle(); },
+      onStateChange: e => {
+        updateTitle();
+        playing = e.data === YT.PlayerState.PLAYING;
+        $("play").textContent = playing ? "❚❚ Pausa" : "▶︎ Play";
+        $("downbeat").disabled = !playing;
+        resetClock();
+        if (e.data === YT.PlayerState.PLAYING) renderRates();
+      },
+      onPlaybackRateChange: () => renderRates()
+    }
+  });
+}
+
+function openVideo(id) {
+  videoId = id;
+  restore(id);
+  const hadError = !$("ytErr").hidden;
+  ytError("");
+  if (player && ready) player.cueVideoById(id);
+  else if (apiReady) player ? rebuildPlayer(id) : createPlayer(id);
+  else { pendingId = id; if (hadError) loadApi(); }   // la libreria non era arrivata: riprova
+  const e = inPl(id);
+  if (e) { e.lastOpened = Date.now(); savePl(); }
+  $("saveSong").disabled = false;
+  renderSaveBtn(); renderPl();
+}
+$("load").onclick = () => {
+  const id = parseId($("url").value);
+  $("urlErr").hidden = !!id;
+  if (id) openVideo(id);
+};
+
+/* ---------- I miei brani (salvati sul dispositivo) ---------- */
+const PL_KEY = "yt:playlist";
+let playlist = JSON.parse(localStorage.getItem(PL_KEY) || "[]");
+function inPl(id) { return playlist.find(x => x.id === id); }
+function savePl() { localStorage.setItem(PL_KEY, JSON.stringify(playlist)); }
+function currentTitle() {
+  try { return (player && ready && player.getVideoData && player.getVideoData().video_id === videoId && player.getVideoData().title) || ""; }
+  catch (e) { return ""; }
+}
+/* Il titolo arriva dal player quando il video è caricato: lo aggiorniamo
+   finché l'utente non l'ha rinominato a mano. */
+function updateTitle() {
+  const e = videoId && inPl(videoId), t = currentTitle();
+  if (e && t && !e.custom && e.title !== t) { e.title = t; savePl(); renderPl(); }
+}
+function renderSaveBtn() {
+  const saved = !!(videoId && inPl(videoId));
+  $("saveSong").textContent = saved ? "★ Nei miei brani" : "☆ Salva nei miei brani";
+  $("saveSong").classList.toggle("on", saved);
+}
+$("saveSong").onclick = () => {
+  if (!videoId) return;
+  if (inPl(videoId)) playlist = playlist.filter(x => x.id !== videoId);
+  else playlist.push({ id: videoId, title: currentTitle(), custom: false, added: Date.now(), lastOpened: Date.now() });
+  savePl(); renderSaveBtn(); renderPl();
+};
+$("plSearch").oninput = () => renderPl();
+
+function songMeta(id) {
+  const s = JSON.parse(localStorage.getItem("yt:" + id) || "null");
+  if (!s) return "";
+  const bits = [];
+  if (s.bpm && s.bpm !== 100) bits.push(Math.round(s.bpm) + " BPM");
+  if (s.beats && s.beats !== 4) bits.push(s.beats + "/4");
+  if (s.A != null && s.B != null) bits.push("loop " + fmt(s.A) + "–" + fmt(s.B));
+  if (s.stems) bits.push("tracce separate");
+  return bits.join(" · ");
+}
+function renderPl() {
+  const q = $("plSearch").value.trim().toLowerCase();
+  const list = [...playlist]
+    .sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0))
+    .filter(x => !q || (x.title || "").toLowerCase().includes(q));
+  $("plCount").textContent = playlist.length ? "(" + playlist.length + ")" : "";
+  $("plEmpty").hidden = playlist.length > 0;
+  $("plSearchRow").hidden = playlist.length < 6;
+  const ul = $("pl"); ul.innerHTML = "";
+  list.forEach(x => {
+    const li = document.createElement("li");
+    if (x.id === videoId) li.classList.add("cur");
+    const img = document.createElement("img");
+    img.src = "https://i.ytimg.com/vi/" + x.id + "/mqdefault.jpg"; img.alt = ""; img.loading = "lazy";
+    const t = document.createElement("div"); t.className = "t";
+    const b = document.createElement("b"); b.textContent = x.title || "Video " + x.id;
+    const m = document.createElement("span"); m.textContent = songMeta(x.id) || "Nessuna impostazione salvata";
+    t.append(b, m);
+    const ren = document.createElement("button"); ren.textContent = "✎"; ren.title = "Rinomina";
+    ren.onclick = ev => {
+      ev.stopPropagation();
+      const name = prompt("Nome del brano", x.title || "");
+      if (name == null) return;
+      x.title = name.trim(); x.custom = !!x.title; savePl(); renderPl();
+      if (!x.custom) updateTitle();
+    };
+    const del = document.createElement("button"); del.textContent = "✕"; del.title = "Rimuovi";
+    del.onclick = ev => {
+      ev.stopPropagation();
+      if (!confirm("Rimuovere “" + (x.title || x.id) + "” dai tuoi brani?")) return;
+      playlist = playlist.filter(y => y.id !== x.id); savePl(); renderPl(); renderSaveBtn();
+    };
+    li.onclick = () => { $("url").value = "https://youtu.be/" + x.id; $("urlErr").hidden = true; openVideo(x.id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    li.append(img, t, ren, del);
+    ul.appendChild(li);
+  });
+}
+$("url").addEventListener("keydown", e => { if (e.key === "Enter") $("load").click(); });
+
+function enableControls(on) {
+  ["play", "back5", "fwd5", "setA", "setB", "loop", "gotoA", "clearAB"].forEach(k => $(k).disabled = !on);
+}
+$("play").onclick = () => playing ? player.pauseVideo() : player.playVideo();
+$("back5").onclick = () => player.seekTo(Math.max(0, player.getCurrentTime() - 5), true);
+$("fwd5").onclick = () => player.seekTo(player.getCurrentTime() + 5, true);
+
+/* Orologio del video: getCurrentTime() si aggiorna a scatti, quindi lo
+   interpoliamo con performance.now() e correggiamo dolcemente la deriva. */
+const clock = { v: 0, p: 0, raw: -1, rate: 1 };
+function resetClock() {
+  if (!player || !ready) return;
+  clock.v = player.getCurrentTime(); clock.p = performance.now(); clock.raw = clock.v;
+  clock.rate = player.getPlaybackRate();
+}
+function videoTime() {
+  const now = performance.now(), raw = player.getCurrentTime();
+  if (!playing) { clock.v = raw; clock.p = now; clock.raw = raw; return raw; }
+  const rate = player.getPlaybackRate();
+  if (rate !== clock.rate) {
+    // cambio di velocità: prosegue la stima con la velocità precedente fino a ora,
+    // invece di ripartire da getCurrentTime() (che può essere vecchio di centinaia di ms)
+    clock.v += (now - clock.p) / 1000 * clock.rate; clock.p = now; clock.rate = rate;
+  }
+  const est = clock.v + (now - clock.p) / 1000 * rate;
+  if (raw !== clock.raw) {
+    clock.raw = raw;
+    const err = raw - est;
+    if (Math.abs(err) > 0.3) { clock.v = raw; clock.p = now; return raw; } // salto/seek
+    clock.v = est + err * 0.15; clock.p = now; return clock.v;
+  }
+  return est;
+}
+
+/* ---------- Loop A-B e velocità ---------- */
+let loopOn = false;
+$("setA").onclick = () => { st.A = player.getCurrentTime(); if (st.B != null && st.B <= st.A) st.B = null; save(); renderAB(); };
+$("setB").onclick = () => { const t = player.getCurrentTime(); if (st.A != null && t <= st.A) return; st.B = t; save(); renderAB(); };
+$("loop").onclick = () => { loopOn = !loopOn; renderAB(); };
+$("gotoA").onclick = () => { if (st.A != null) player.seekTo(st.A, true); };
+$("clearAB").onclick = () => { st.A = st.B = null; loopOn = false; save(); renderAB(); };
+function renderAB() {
+  $("aT").textContent = "A " + fmt(st.A);
+  $("bT").textContent = "B " + fmt(st.B);
+  $("loop").classList.toggle("on", loopOn);
+}
+function renderRates() {
+  if (!player || !ready) return;
+  const list = player.getAvailablePlaybackRates() || [1];
+  const cur = player.getPlaybackRate();
+  const box = $("rates"); box.innerHTML = "";
+  list.forEach(r => {
+    const b = document.createElement("button");
+    b.textContent = r + "×";
+    if (r === cur) b.classList.add("on");
+    b.onclick = () => { player.setPlaybackRate(r); setTimeout(renderRates, 150); };
+    box.appendChild(b);
+  });
+}
+
+/* ---------- Metronomo ---------- */
+let metroOn = false, follow = true, vol = 0.7;
+let nextN = null, lastV = null, freeNext = null, freeN = 0;
+const LOOKAHEAD = 0.15;
+
+function renderBpm() {
+  $("bpmView").textContent = (Math.round(st.bpm * 10) / 10).toString();
+  $("bpm").value = Math.round(st.bpm * 10) / 10;
+  $("beats").value = st.beats;
+  $("comp").value = st.comp; $("compV").textContent = st.comp + " ms";
+  const d = $("dots"); d.innerHTML = "";
+  for (let i = 0; i < st.beats; i++) { const e = document.createElement("div"); e.className = "dot"; d.appendChild(e); }
+}
+function setBpm(v) { st.bpm = Math.min(300, Math.max(30, v)); nextN = null; save(); renderBpm(); }
+$("bpmUp").onclick = () => setBpm(Math.round(st.bpm) + 1);
+$("bpmDown").onclick = () => setBpm(Math.round(st.bpm) - 1);
+$("bpm").onchange = e => setBpm(parseFloat(e.target.value) || 100);
+$("beats").onchange = e => { st.beats = +e.target.value; save(); renderBpm(); };
+$("comp").oninput = e => { st.comp = +e.target.value; $("compV").textContent = st.comp + " ms"; nextN = null; save(); };
+$("vol").oninput = e => vol = +e.target.value;
+$("follow").onclick = () => { follow = !follow; $("follow").classList.toggle("on", follow); nextN = null; freeNext = null; };
+$("metro").onclick = () => {
+  audio(); metroOn = !metroOn; nextN = null; freeNext = null; cancelPending();
+  $("metro").textContent = metroOn ? "Ferma metronomo" : "Avvia metronomo";
+  $("metro").classList.toggle("primary", !metroOn);
+};
+
+function click(time, n) {
+  const c = ctx, beat = ((n % st.beats) + st.beats) % st.beats, accent = beat === 0;
+  const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = accent ? 1760 : 1100;
+  g.gain.setValueAtTime(0, time);
+  g.gain.linearRampToValueAtTime(vol * (accent ? 1 : 0.6), time + 0.001);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
+  o.connect(g).connect(c.destination);
+  o.start(time); o.stop(time + 0.06);
+  const item = { o, timer: setTimeout(() => flash(beat, accent), Math.max(0, (time - c.currentTime) * 1000)) };
+  pending.add(item);
+  o.onended = () => pending.delete(item);
+}
+/* Click già in coda: vanno annullati a ogni salto/pausa, altrimenti suonano fuori tempo */
+const pending = new Set();
+function cancelPending() {
+  pending.forEach(({ o, timer }) => { clearTimeout(timer); try { o.stop(0); } catch (e) {} });
+  pending.clear();
+}
+function flash(i, accent) {
+  const dots = $("dots").children; if (!dots[i]) return;
+  dots[i].classList.add("hit"); dots[i].classList.toggle("accent", accent);
+  setTimeout(() => dots[i] && dots[i].classList.remove("hit", "accent"), 110);
+}
+/* Tempo "efficace" del video: compensazione positiva = click anticipato */
+function effVideoTime() { return videoTime() + st.comp / 1000 * player.getPlaybackRate(); }
+
+function scheduler() {
+  const inVideo = follow && player && ready;
+  if (player && ready) $("now").textContent = fmt(videoTime());
+  // Loop A-B
+  if (inVideo && playing && loopOn && !capturing && !rec && st.A != null && st.B != null && videoTime() >= st.B) {
+    player.seekTo(st.A, true); resetClock(); nextN = null; cancelPending();
+  }
+  if (capturing) { if (capturing.onTick) capturing.onTick(); }
+  if (!metroOn || !ctx || capturing || rec) return; // durante l'ascolto il click non deve sporcare la registrazione
+  if (inVideo) {
+    if (!playing) { if (nextN !== null) cancelPending(); nextN = null; return; }
+    const rate = player.getPlaybackRate(), v = effVideoTime(), bl = 60 / st.bpm;
+    if (lastV != null && (v < lastV - 0.05 || v > lastV + 1)) { nextN = null; cancelPending(); } // seek o loop
+    lastV = v;
+    if (nextN === null) nextN = Math.ceil((v - st.offset) / bl);
+    for (;;) {
+      const t = st.offset + nextN * bl, dt = (t - v) / rate;
+      if (dt > LOOKAHEAD) break;
+      if (dt >= -0.01) click(ctx.currentTime + Math.max(0, dt), nextN);
+      nextN++;
+    }
+  } else {
+    if (freeNext === null) { freeNext = ctx.currentTime + 0.05; freeN = 0; }
+    while (freeNext < ctx.currentTime + LOOKAHEAD) { click(freeNext, freeN++); freeNext += 60 / st.bpm; }
+  }
+}
+setInterval(scheduler, 25);
+
+/* Tap tempo: col video in riproduzione misura in tempo-video (indipendente dalla velocità)
+   e allinea anche la fase; altrimenti tempo reale. */
+let taps = [];
+$("tap").onclick = () => {
+  audio();
+  const syncing = follow && player && ready && playing;
+  const now = performance.now();
+  const t = syncing ? effVideoTime() : now / 1000;
+  if (taps.length && (now - taps[taps.length - 1].p > 2000 || taps[0].sync !== syncing)) taps = [];
+  taps.push({ t, p: now, sync: syncing });
+  if (taps.length > 12) taps.shift();
+  if (taps.length >= 3) {
+    // regressione lineare: pendenza = durata del battito
+    const n = taps.length, xs = taps.map((_, i) => i), ys = taps.map(x => x.t);
+    const mx = (n - 1) / 2, my = ys.reduce((a, b) => a + b) / n;
+    let num = 0, den = 0;
+    xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
+    const beat = num / den;
+    if (beat > 0.2 && beat < 2) {
+      st.bpm = 60 / beat;
+      if (syncing) st.offset = my + (n - 1 - mx) * beat; // ultimo tap stimato
+      nextN = null; save(); renderBpm();
+    }
+  }
+};
+$("downbeat").onclick = () => {
+  if (!playing) return;
+  const bl = 60 / st.bpm, t = effVideoTime();
+  // mantiene la griglia: sposta il battere sul battito più vicino al tocco
+  const k = Math.round((t - st.offset) / bl);
+  st.offset = st.offset + k * bl;
+  nextN = null; save();
+};
+
+/* ---------- Rilevamento BPM e battere dal microfono ----------
+   1. Registra il microfono con un AudioWorklet: ogni blocco ha il suo istante preciso
+      sull'orologio audio, che convertiamo in tempo-video con la stessa regola usata dal
+      metronomo (così il battere trovato coincide col click).
+   2. Calcola la "novità spettrale" (quanto aumenta l'energia, banda per banda) = attacchi.
+   3. Autocorrelazione → periodo del battito; programmazione dinamica (Ellis 2007) → battiti.
+   4. Retta di regressione sui battiti → BPM e fase; energia sui bassi → battere probabile. */
+let capturing = null, lastDetect = null, workletReady = null;
+const CAP_SECONDS = 20, CHUNK = 2048;
+// d = canale sinistro (o mono), d1 = canale destro se l'ingresso è stereo
+const REC_WORKLET = `class Rec extends AudioWorkletProcessor{
+  constructor(){super();this.b=new Float32Array(${CHUNK});this.r=new Float32Array(${CHUNK});this.n=0;this.t=0;this.st=false;}
+  process(inp){const i0=inp[0],c=i0&&i0[0];if(c){if(this.n===0){this.t=currentTime;this.st=i0.length>1;}
+    this.b.set(c,this.n);this.r.set(i0.length>1?i0[1]:c,this.n);this.n+=c.length;
+    if(this.n>=${CHUNK}){this.port.postMessage({t:this.t,d:this.b.slice(0,this.n),d1:this.st?this.r.slice(0,this.n):null});this.n=0;}}return true;}}
+registerProcessor('rec',Rec);`;
+function ensureWorklet() {
+  if (!workletReady) workletReady = audio().audioWorklet.addModule(URL.createObjectURL(new Blob([REC_WORKLET], { type: "application/javascript" })));
+  return workletReady;
+}
+
+function detectStatus(msg, isErr) {
+  $("detectStatus").textContent = msg;
+  $("detectStatus").className = isErr ? "err" : "hint";
+}
+$("detect").onclick = () => capturing ? finishDetect() : startDetect();
+
+async function startDetect() {
+  const c = audio();
+  const withVideo = !!(player && ready && follow);
+  $("detectRes").hidden = true; $("detectBox").hidden = false; $("detectProg").style.width = "0";
+  detectStatus("Attivo il microfono…");
+  try {
+    await ensureWorklet();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const tr = stream.getAudioTracks()[0], s = tr && tr.getSettings ? tr.getSettings() : {};
+    const inLat = typeof s.latency === "number" ? s.latency : 0.01;
+    const outLat = (c.outputLatency || 0) + (c.baseLatency || 0);
+    const src = c.createMediaStreamSource(stream);
+    const node = new AudioWorkletNode(c, "rec");
+    const mute = c.createGain(); mute.gain.value = 0;
+    src.connect(node).connect(mute).connect(c.destination);
+
+    let startV = null, endV = null;
+    if (withVideo) {
+      if (st.A != null && st.B != null) { startV = st.A; endV = st.B; player.seekTo(st.A, true); }
+      else { startV = player.getCurrentTime(); endV = startV + CAP_SECONDS * player.getPlaybackRate(); }
+      player.playVideo();
+    }
+    cancelPending();
+    const cap = capturing = { stream, node, src, mute, chunks: [], sr: c.sampleRate, lat: inLat + outLat,
+      t0: performance.now(), startV, endV, withVideo, peak: 0, lvl: 0, lastV: -Infinity };
+
+    node.port.onmessage = ev => {
+      if (capturing !== cap) return;
+      const { t, d } = ev.data;
+      let pk = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
+      cap.lvl = Math.max(pk, cap.lvl * 0.85);
+      let v, rate = 1;
+      if (withVideo) {
+        if (!playing) return;                      // in attesa che il video parta (o in buffering)
+        rate = player.getPlaybackRate();
+        // istante di cattura sull'orologio audio → tempo-video (stessa convenzione del metronomo)
+        v = videoTime() + ((t - cap.lat) - ctx.currentTime) * rate;
+        if (v < cap.startV - 0.05 || v > cap.endV + 0.5) return; // prima del salto ad A / oltre B
+        if (v <= cap.lastV) return;                // mai all'indietro (seek dell'utente)
+      } else {
+        v = t - cap.lat;
+      }
+      cap.lastV = v;
+      cap.peak = Math.max(cap.peak, pk);
+      cap.chunks.push({ v, rate, d });
+    };
+    cap.onTick = () => {
+      const el = (performance.now() - cap.t0) / 1000;
+      const got = cap.chunks.length * CHUNK / cap.sr;
+      let prog = withVideo ? (cap.lastV - startV) / (endV - startV) : el / CAP_SECONDS;
+      prog = Math.max(0, Math.min(1, prog || 0));
+      $("detectProg").style.width = (prog * 100).toFixed(1) + "%";
+      $("detectLvl").style.width = lvlPct(cap.lvl);
+      detectStatus(cap.chunks.length ? "Ascolto… " + got.toFixed(0) + " s" + (cap.lvl < 0.02 ? " · segnale debole: alza il volume" : "")
+                                     : "In attesa che il video parta…");
+      const maxWait = withVideo ? (endV - startV) / player.getPlaybackRate() + 15 : CAP_SECONDS + 2;
+      if (prog >= 1 || el > maxWait) finishDetect();
+    };
+    $("detect").textContent = "■ Interrompi e analizza";
+  } catch (e) {
+    capturing = null;
+    detectStatus("Microfono non disponibile: " + e.message, true);
+  }
+}
+
+function finishDetect() {
+  const cap = capturing; if (!cap) return;
+  capturing = null; nextN = null;
+  try { cap.src.disconnect(); cap.node.disconnect(); cap.mute.disconnect(); } catch (e) {}
+  cap.stream.getTracks().forEach(t => t.stop());
+  $("detect").textContent = "🎙 Rileva BPM dal microfono";
+  const secs = cap.chunks.length * CHUNK / cap.sr;
+  if (secs < 6) { detectStatus("Registrazione troppo breve (" + secs.toFixed(1) + " s): servono almeno 6 secondi.", true); return; }
+  if (cap.peak < 0.01) { detectStatus("Il microfono non ha sentito quasi nulla: alza il volume e togli le cuffie.", true); return; }
+  detectStatus("Analisi in corso…");
+  setTimeout(() => {
+    const x = new Float32Array(cap.chunks.length * CHUNK);
+    cap.chunks.forEach((ch, k) => x.set(ch.d, k * CHUNK));
+    const toVt = s => { const k = Math.min(cap.chunks.length - 1, Math.floor(s / CHUNK)), ch = cap.chunks[k];
+      return ch.v + (s - k * CHUNK) / cap.sr * ch.rate; };
+    const r = analyzeBeats(x, cap.sr, toVt, st.beats);
+    if (!r) { detectStatus("Non ho trovato un ritmo chiaro. Prova un tratto con la batteria, a volume più alto.", true); return; }
+    applyDetect(r, cap.withVideo);
+  }, 30);
+}
+
+function applyDetect(r, withVideo) {
+  lastDetect = { prev: { bpm: st.bpm, offset: st.offset }, r, withVideo };
+  st.bpm = r.bpm;
+  if (withVideo) st.offset = r.offset;
+  nextN = null; save(); renderBpm();
+  $("detectBox").hidden = true; $("detectRes").hidden = false;
+  const conf = r.stdMs < 20 ? "alta" : r.stdMs < 45 ? "media" : "bassa";
+  // Il battere stimato dai soli bassi è spesso ambiguo (cassa su 1 e 3): lo proponiamo, mai come certo.
+  const down = withVideo ? "<br>Battiti allineati al video. Il primo tempo della battuta è una stima: " +
+    "se l'accento cade nel punto sbagliato premi “Questo è il battere” sul primo tempo." : "";
+  $("detectText").innerHTML = "<b>" + r.bpm.toLocaleString("it-IT", { maximumFractionDigits: 1 }) + " BPM</b><br>" +
+    "Affidabilità " + conf + " (" + r.beats + " battiti, scarto " + r.stdMs.toFixed(0) + " ms). " +
+    "Se ti sembra il doppio o la metà usa ×2 / ÷2." + down;
+}
+$("half").onclick = () => setBpm(st.bpm / 2);
+$("double").onclick = () => setBpm(st.bpm * 2);
+$("undoDetect").onclick = () => {
+  if (!lastDetect) return;
+  st.offset = lastDetect.prev.offset; setBpm(lastDetect.prev.bpm);
+  $("detectRes").hidden = true; lastDetect = null;
+};
+
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const a = i + k, b = a + h;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+
+/* x: campioni mono; toVt(indiceCampione) → tempo-video; bpb: battiti per misura */
+function analyzeBeats(x, sr, toVt, bpb) {
+  const N = 1024, hop = Math.round(sr / 100), G = 100;
+  const maxBin = Math.min(N / 2, Math.round(8000 * N / sr)), lowBin = Math.max(2, Math.round(180 * N / sr));
+  const frames = Math.floor((x.length - N) / hop) + 1;
+  if (frames < 500) return null;
+  const win = new Float64Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const re = new Float64Array(N), im = new Float64Array(N);
+  let prev = new Float64Array(maxBin + 1), cur = new Float64Array(maxBin + 1);
+  const flux = new Float64Array(frames), low = new Float64Array(frames), ft = new Float64Array(frames);
+  for (let f = 0; f < frames; f++) {
+    const off = f * hop;
+    for (let i = 0; i < N; i++) { re[i] = x[off + i] * win[i]; im[i] = 0; }
+    fft(re, im);
+    let sf = 0, sl = 0;
+    for (let k = 1; k <= maxBin; k++) {
+      const m = Math.log1p(100 * Math.hypot(re[k], im[k]));
+      const d = m - prev[k];
+      if (d > 0) { sf += d; if (k <= lowBin) sl += d; }
+      cur[k] = m;
+    }
+    [prev, cur] = [cur, prev];
+    flux[f] = f ? sf : 0; low[f] = f ? sl : 0;
+    ft[f] = toVt(off + N / 2);
+  }
+  // porta gli attacchi su una griglia uniforme in tempo-video (gestisce le velocità ≠ 1×)
+  const t0 = ft[0], n = Math.floor((ft[frames - 1] - t0) * G) + 1;
+  function toGrid(a) {
+    const g = new Float64Array(n).fill(-1);
+    for (let f = 0; f < frames; f++) { const c = Math.round((ft[f] - t0) * G); if (c >= 0 && c < n && a[f] > g[c]) g[c] = a[f]; }
+    let last = -1;
+    for (let i = 0; i < n; i++) if (g[i] >= 0) {
+      if (last >= 0 && i - last > 1) for (let j = last + 1; j < i; j++) g[j] = g[last] + (g[i] - g[last]) * (j - last) / (i - last);
+      last = i;
+    }
+    for (let i = 0; i < n; i++) if (g[i] < 0) g[i] = 0;
+    return g;
+  }
+  const env = toGrid(flux), lowG = toGrid(low);
+  // toglie l'andamento lento, tiene solo i picchi, normalizza
+  function peaks(src) {
+    const W = 15, out = new Float64Array(n), pre = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + src[i];
+    for (let i = 0; i < n; i++) {
+      const lo = Math.max(0, i - W), hi = Math.min(n, i + W + 1);
+      out[i] = Math.max(0, src[i] - (pre[hi] - pre[lo]) / (hi - lo));
+    }
+    let mean = 0; for (let i = 0; i < n; i++) mean += out[i]; mean /= n;
+    let sd = 0; for (let i = 0; i < n; i++) sd += (out[i] - mean) ** 2; sd = Math.sqrt(sd / n) || 1;
+    for (let i = 0; i < n; i++) out[i] /= sd;
+    return out;
+  }
+  const e = peaks(env), eL = peaks(lowG);
+
+  // periodo: autocorrelazione di tutti gli attacchi + di quelli gravi (cassa e basso seguono il
+  // battito vero, non gli ottavi del charleston) + rinforzo del doppio periodo + preferenza ~120 BPM
+  const minL = Math.floor(G * 60 / 210), maxL = Math.ceil(G * 60 / 50);
+  function acf(s) {
+    const r = new Float64Array(2 * maxL + 2);
+    for (let L = 1; L < r.length && L < n; L++) { let t = 0; for (let i = 0; i + L < n; i++) t += s[i] * s[i + L]; r[L] = t / (n - L); }
+    return r;
+  }
+  const acA = acf(e), acB = acf(eL), ac = acA.map((v, i) => v + acB[i]);
+  let bestL = -1, bestS = -Infinity;
+  for (let L = minL; L <= maxL; L++) {
+    const bpm = 60 * G / L, prior = Math.exp(-0.5 * (Math.log2(bpm / 120) / 0.9) ** 2);
+    const sc = (ac[L] + 0.5 * ac[2 * L]) * prior;
+    if (sc > bestS) { bestS = sc; bestL = L; }
+  }
+  if (bestL < 0 || bestS <= 0) return null;
+  const a = ac[bestL - 1], b = ac[bestL], c = ac[bestL + 1];
+  const p = bestL + ((a - 2 * b + c) ? 0.5 * (a - c) / (a - 2 * b + c) : 0);
+
+  // battiti con programmazione dinamica
+  const cs = new Float64Array(n), bk = new Int32Array(n).fill(-1), alpha = 100;
+  const jl = Math.round(p / 2), jh = Math.round(2 * p);
+  for (let i = 0; i < n; i++) {
+    let best = -Infinity, bj = -1;
+    for (let j = Math.max(0, i - jh); j <= i - jl; j++) {
+      const d = Math.log((i - j) / p), s2 = cs[j] - alpha * d * d;
+      if (s2 > best) { best = s2; bj = j; }
+    }
+    if (bj >= 0 && best > 0) { cs[i] = e[i] + best; bk[i] = bj; } else cs[i] = e[i];
+  }
+  let end = n - 1; for (let i = Math.max(0, n - Math.round(p)); i < n; i++) if (cs[i] > cs[end]) end = i;
+  const beats = []; for (let i = end; i >= 0; i = bk[i]) beats.unshift(i);
+  if (beats.length < 6) return null;
+
+  // regressione: indice del battito → tempo (in secondi video)
+  const bt = beats.map(i => t0 + i / G);
+  const diffs = bt.slice(1).map((t, i) => t - bt[i]).sort((u, v) => u - v);
+  const per = diffs[diffs.length >> 1];
+  const k = bt.map(t => Math.round((t - bt[0]) / per));
+  const m = bt.length, mk = k.reduce((s, v) => s + v, 0) / m, mt = bt.reduce((s, v) => s + v, 0) / m;
+  let num = 0, den = 0; for (let i = 0; i < m; i++) { num += (k[i] - mk) * (bt[i] - mt); den += (k[i] - mk) ** 2; }
+  const slope = num / den, icpt = mt - slope * mk;
+  let res = 0; for (let i = 0; i < m; i++) res += (bt[i] - (icpt + slope * k[i])) ** 2;
+  const stdMs = Math.sqrt(res / m) * 1000;
+
+  // battere: la fase con più energia sui bassi (cassa) nei battiti
+  const ph = new Float64Array(bpb), cnt = new Float64Array(bpb);
+  beats.forEach((gi, i) => {
+    let v = 0; for (let j = Math.max(0, gi - 3); j <= Math.min(n - 1, gi + 3); j++) v = Math.max(v, lowG[j]);
+    const q = ((k[i] % bpb) + bpb) % bpb; ph[q] += v; cnt[q]++;
+  });
+  for (let q = 0; q < bpb; q++) ph[q] = cnt[q] ? ph[q] / cnt[q] : 0;
+  let kb = 0; for (let q = 1; q < bpb; q++) if (ph[q] > ph[kb]) kb = q;
+  // affidabilità del battere = quanto il migliore supera il secondo (cassa su 1 e 3 → ambiguo)
+  const second = Math.max(...[...ph].filter((_, q) => q !== kb), 0);
+  return { bpm: 60 / slope, offset: icpt + kb * slope, stdMs, beats: m, downRatio: second ? ph[kb] / second : 1, phase: [...ph],
+           bt, k, kb };   // tempi dei singoli battiti, per lo spartito
+}
+
+/* ---------- Separazione tracce (Demucs nel telefono, vedi local.js) ----------
+   Tre sorgenti → audio → Local.separate → avanzamento → mixer.
+   Le registrazioni "sincronizzate al video" salvano v0 = tempo-video del primo campione
+   (registrate sempre a 1×), così le tracce si possono suonare agganciate al video. */
+const STEM_IT = { vocals: "Voce", drums: "Batteria", bass: "Basso", guitar: "Chitarra", piano: "Piano / tastiere", other: "Altro" };
+const STEM_ORDER = ["vocals", "drums", "bass", "guitar", "piano", "other"];
+const SRC_ICON = { file: "📁", external: "🎚", mic: "🎙", video: "▶︎" };
+let srcMode = "file", pendingAudio = null, rec = null, srvOk = false, sepPoll = null, mix = null;
+
+function lvlPct(v) { return Math.max(0, Math.min(100, (20 * Math.log10(v + 1e-9) + 60) / 60 * 100)).toFixed(0) + "%"; }
+function fmtMin(s) { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ":" + (r < 10 ? "0" : "") + r; }
+
+/* Separazione nel telefono (local.js): nessun server */
+async function checkServer() {
+  try {
+    const h = await Local.status();
+    srvOk = h.ok;
+    const bits = [h.gpu ? "Separazione nel telefono, con la GPU" : "Separazione nel telefono (senza GPU: sarà lenta)"];
+    if (!h.cached) bits.push("la prima volta scarica il modello di " + h.modelMB + " MB: meglio in Wi-Fi");
+    if (h.freeMB != null && h.freeMB < h.modelMB + 400) bits.push("poco spazio libero nel browser");
+    $("srvStatus").textContent = h.ok ? bits.join(" · ") : "Questo browser non supporta la separazione nel telefono: usa Chrome aggiornato.";
+    loadJobList();
+  } catch (e) {
+    srvOk = false;
+    $("srvStatus").textContent = "Separazione non disponibile: " + e.message;
+  }
+  updateSepBtn();
+}
+function updateSepBtn() {
+  $("sepGo").disabled = !(srvOk && pendingAudio && !rec && !sepPoll);
+  $("sepEta").textContent = pendingAudio ? "tieni l'app aperta e lo schermo acceso" : "";
+}
+$("sepQuality").onchange = () => { localStorage.setItem("sepQuality", $("sepQuality").value); updateSepBtn(); };
+if (localStorage.getItem("sepQuality")) $("sepQuality").value = localStorage.getItem("sepQuality");
+
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  if (rec) return;
+  srcMode = b.dataset.src;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("srcFile").hidden = srcMode !== "file"; $("srcExt").hidden = srcMode !== "ext"; $("srcMic").hidden = srcMode !== "mic";
+  $("recBox").hidden = srcMode === "file";
+  if (srcMode === "ext") refreshDevices(false);
+});
+
+async function refreshDevices(ask) {
+  try {
+    if (ask) { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); }
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput" && d.deviceId && d.deviceId !== "default");
+    const sel = $("devSel"), cur = sel.value;
+    sel.innerHTML = '<option value="">Ingresso predefinito</option>';
+    devs.forEach((d, i) => { const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || "Ingresso " + (i + 1); sel.appendChild(o); });
+    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    if (devs.length && !devs.some(d => d.label) && !pendingAudio) $("pendingInfo").textContent = "Premi ↻ e consenti il microfono per vedere i nomi degli ingressi.";
+  } catch (e) { $("pendingInfo").textContent = "Impossibile elencare gli ingressi: " + e.message; }
+}
+$("devRefresh").onclick = () => refreshDevices(true);
+
+function setPending(p, msg) {
+  pendingAudio = p;
+  if (p) {
+    const secs = p.chans[0].length / p.sr;
+    msg = "Pronto: “" + p.meta.title + "” · " + fmtMin(secs) + (p.chans.length > 1 ? " · stereo" : " · mono") +
+      (p.meta.videoId ? " · sincronizzato al video" : "") + (msg ? " — " + msg : "");
+  }
+  $("pendingInfo").textContent = msg || "";
+  updateSepBtn();
+}
+
+$("fileIn").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  setPending(null, "Leggo il file…");
+  try {
+    const buf = await audio().decodeAudioData(await f.arrayBuffer());
+    if (buf.duration > 15 * 60) return setPending(null, "Il file dura più di 15 minuti: accorcialo prima.");
+    const chans = [buf.getChannelData(0)]; if (buf.numberOfChannels > 1) chans.push(buf.getChannelData(1));
+    setPending({ chans, sr: buf.sampleRate, meta: { source: "file", title: f.name.replace(/\.[^.]+$/, "") } });
+  } catch (err) { setPending(null, "Non riesco a leggere questo file: formato non supportato dal browser."); }
+};
+
+/* --- registrazione da fonte esterna o microfono --- */
+$("recBtn").onclick = () => rec ? stopRec() : startRec();
+async function startRec() {
+  const c = audio();
+  const sync = srcMode === "mic" && $("micSync").checked;
+  if (sync && !(player && ready)) { $("pendingInfo").textContent = "Apri prima un video YouTube, oppure togli la spunta “Registra mentre suona il video”."; return; }
+  try {
+    await ensureWorklet();
+    const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } };
+    if (srcMode === "ext" && $("devSel").value) a.deviceId = { exact: $("devSel").value };
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: a });
+    const tr = stream.getAudioTracks()[0], s = tr && tr.getSettings ? tr.getSettings() : {};
+    const lat = (typeof s.latency === "number" ? s.latency : 0.01) + (c.outputLatency || 0) + (c.baseLatency || 0);
+    const src = c.createMediaStreamSource(stream);
+    const node = new AudioWorkletNode(c, "rec", { channelCount: 2, channelCountMode: "max" });
+    const mute = c.createGain(); mute.gain.value = 0;
+    src.connect(node).connect(mute).connect(c.destination);
+    const r = rec = { stream, src, node, mute, sync, lat, chunks: [], stereo: false, v0: null, lvl: 0, peak: 0, sr: c.sampleRate };
+    cancelPending(); // il metronomo tace durante la registrazione
+    if (sync) {
+      const ab = st.A != null && st.B != null;
+      if (player.getPlaybackRate() !== 1) player.setPlaybackRate(1); // tracce = tempo reale del video
+      r.startV = ab ? st.A : player.getCurrentTime();
+      r.endV = ab ? st.B : Infinity;
+      if (ab) player.seekTo(st.A, true);
+      player.playVideo();
+    }
+    node.port.onmessage = ev => {
+      if (rec !== r) return;
+      const { t, d, d1 } = ev.data;
+      let pk = 0; for (let i = 0; i < d.length; i += 4) { const v = Math.abs(d[i]); if (v > pk) pk = v; }
+      r.lvl = Math.max(pk, r.lvl * 0.85);
+      if (r.sync) {
+        if (!playing) { if (r.v0 != null) stopRec("il video si è fermato"); return; }
+        const v = videoTime() + ((t - r.lat) - ctx.currentTime) * player.getPlaybackRate();
+        if (r.v0 == null) { if (v < r.startV - 0.05) return; r.v0 = v; }
+        if (Math.abs(v - (r.v0 + r.chunks.length * CHUNK / r.sr)) > 0.35) { stopRec("il video è stato spostato o rallentato"); return; }
+        if (v >= r.endV) { stopRec("raggiunto il punto B"); return; }
+      }
+      if (d1) r.stereo = true;
+      r.peak = Math.max(r.peak, pk);
+      r.chunks.push([d, d1 || d]);
+    };
+    $("recBtn").textContent = "■ Ferma"; $("recBtn").classList.add("rec");
+    setPending(null, sync ? "Registro mentre suona il video…" : "Registrazione in corso…");
+  } catch (e) {
+    rec = null;
+    $("pendingInfo").textContent = "Ingresso non disponibile: " + e.message;
+  }
+}
+function stopRec(why) {
+  const r = rec; if (!r) return;
+  rec = null; nextN = null;
+  try { r.src.disconnect(); r.node.disconnect(); r.mute.disconnect(); } catch (e) {}
+  r.stream.getTracks().forEach(t => t.stop());
+  $("recBtn").textContent = "● Registra"; $("recBtn").classList.remove("rec"); $("recLvl").style.width = "0";
+  const n = r.chunks.length * CHUNK;
+  if (n / r.sr < 5) return setPending(null, "Registrazione troppo breve: servono almeno 5 secondi.");
+  if (r.peak < 0.002) return setPending(null, "L'ingresso è rimasto in silenzio: controlla collegamento e volume.");
+  const lowLevel = r.peak < 0.05;
+  const L = new Float32Array(n), R = r.stereo ? new Float32Array(n) : null;
+  r.chunks.forEach(([a, b], k) => { L.set(a, k * CHUNK); if (R) R.set(b, k * CHUNK); });
+  const when = new Date().toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const base = r.sync ? ((inPl(videoId) || {}).title || currentTitle() || "Video YouTube") : srcMode === "ext" ? "Fonte esterna" : "Microfono";
+  setPending({ chans: R ? [L, R] : [L], sr: r.sr, meta: {
+    source: r.sync ? "video" : srcMode === "ext" ? "external" : "mic", title: base + " · " + when,
+    videoId: r.sync ? videoId : null, v0: r.sync ? r.v0 : null } },
+    [why, lowLevel ? "livello molto basso (picco " + (20 * Math.log10(r.peak)).toFixed(0) + " dB): le tracce verranno amplificate, ma la qualità sarà minore. La prossima volta alza il volume o avvicina il microfono" : ""].filter(Boolean).join("; "));
+}
+setInterval(() => {
+  if (!rec) return;
+  const secs = rec.chunks.length * CHUNK / rec.sr;
+  $("recTime").textContent = fmtMin(secs);
+  $("recLvl").style.width = lvlPct(rec.lvl);
+  $("recLvl").style.background = rec.lvl < 0.03 ? "var(--warn)" : "";
+  if (secs > 15 * 60) stopRec("raggiunto il limite di 15 minuti");
+}, 200);
+
+function encodeWav(chans, sr) {
+  const nch = chans.length, n = chans[0].length, bytes = 44 + n * nch * 2;
+  const buf = new ArrayBuffer(bytes), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, bytes - 8, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nch, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * nch * 2, true); v.setUint16(32, nch * 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, n * nch * 2, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < nch; c++) {
+    const s = Math.max(-1, Math.min(1, chans[c][i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2;
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+/* --- invio e avanzamento --- */
+function sepState(p, msg) { $("sepProg").style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + "%"; $("sepStatus").textContent = msg; $("sepStatus").className = "hint"; }
+function sepFail(msg) { clearTimeout(sepPoll); sepPoll = null; $("sepStatus").textContent = msg; $("sepStatus").className = "err"; updateSepBtn(); }
+$("sepGo").onclick = async () => {
+  const p = pendingAudio; if (!p) return;
+  $("sepBox").hidden = false; $("sepCancel").hidden = false;
+  sepState(0, "Preparo l'audio…");
+  sepPoll = -1; updateSepBtn();
+  try {
+    const j = await Local.separate(p, pr => {
+      if (pr.frac != null) sepState(pr.frac, pr.text); else { $("sepStatus").textContent = pr.text; $("sepStatus").className = "hint"; }
+    });
+    sepPoll = null; $("sepCancel").hidden = true;
+    sepState(1, "Fatto: tracce separate in " + fmtMin(j.seconds) + " min e salvate nel telefono.");
+    onJobDone(j);
+  } catch (e) {
+    $("sepCancel").hidden = true;
+    if (sepPoll === null) return; // annullata
+    sepFail("Separazione non riuscita: " + e.message + (/memory|memoria|allocat/i.test(e.message) ? " (il telefono ha esaurito la memoria: chiudi le altre app o usa un brano più corto)" : ""));
+  }
+};
+$("sepCancel").onclick = () => {
+  Local.cancel(); sepPoll = null; $("sepCancel").hidden = true;
+  $("sepStatus").textContent = "Separazione annullata."; $("sepStatus").className = "hint"; updateSepBtn();
+};
+function onJobDone(j) {
+  updateSepBtn(); loadJobList();
+  if (j.meta && j.meta.videoId) { // ricorda le tracce di questo video
+    const k = "yt:" + j.meta.videoId;
+    const s = JSON.parse(localStorage.getItem(k) || "null") || { bpm: 100, beats: 4, offset: 0, comp: 0, A: null, B: null };
+    s.stems = j.id; localStorage.setItem(k, JSON.stringify(s));
+    if (videoId === j.meta.videoId) st.stems = j.id;
+    renderPl();
+  }
+  openMixer(j);
+}
+async function openJob(id, quiet) {
+  try {
+    const j = await Local.get(id);
+    if (!j) throw new Error();
+    if (j.status === "done" && (!mix || mix.job.id !== j.id)) openMixer(j);
+  } catch (e) { if (!quiet) $("mixMsg").textContent = "Separazione non trovata nel telefono."; }
+}
+
+/* --- mixer --- */
+function closeMixer() {
+  if (!mix) return;
+  if (mix.follow) setFollow(false);
+  mix.stems.forEach(s => { s.el.pause(); try { s.srcNode.disconnect(); s.gain.disconnect(); } catch (e) {} s.el.removeAttribute("src"); s.el.load(); });
+  try { mix.bus.disconnect(); if (mix.xo) [...mix.xo.hp, ...mix.xo.lp].forEach(f => f.disconnect()); } catch (e) {}
+  mix = null; $("mixer").hidden = true;
+}
+function openMixer(j) {
+  closeMixer();
+  const c = audio();
+  const list = STEM_ORDER.map(n => j.stems.find(s => s.name === n)).filter(Boolean);
+  const maxRms = Math.max(...list.map(s => s.rms || 0)) || 1;
+  const bus = c.createDynamicsCompressor();
+  bus.threshold.value = -3; bus.knee.value = 3; bus.ratio.value = 20; bus.attack.value = 0.002; bus.release.value = 0.15;
+  bus.connect(c.destination);
+  mix = { job: j, stems: [], follow: false, A: null, B: null, loop: false, bus,
+          linked: !!(j.meta && j.meta.videoId && j.meta.v0 != null) };
+  const box = $("stemRows"); box.innerHTML = "";
+  list.forEach(s => {
+    const el = new Audio(); el.preload = "auto"; el.src = s.url;
+    el.preservesPitch = true; el.webkitPreservesPitch = true;
+    const srcNode = c.createMediaElementSource(el), gain = c.createGain();
+    srcNode.connect(gain).connect(mix.bus);
+    const row = document.createElement("div"); row.className = "stem";
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = STEM_IT[s.name] || s.name;
+    if ((s.rms || 0) < maxRms * 0.08) { const sm = document.createElement("small"); sm.textContent = "quasi vuota"; nm.appendChild(sm); }
+    const bm = document.createElement("button"); bm.className = "m"; bm.textContent = "M"; bm.title = "Silenzia";
+    const bs = document.createElement("button"); bs.className = "s"; bs.textContent = "S"; bs.title = "Solo";
+    const vol = document.createElement("input"); vol.type = "range"; vol.min = "0"; vol.max = "1.5"; vol.step = "0.01"; vol.value = "1"; vol.className = "grow";
+    row.append(nm, bm, bs, vol); box.appendChild(row);
+    const o = { name: s.name, el, srcNode, gain, row, vol: 1, muted: false, solo: false };
+    bm.onclick = () => { o.muted = !o.muted; applyGains(); };
+    bs.onclick = () => { o.solo = !o.solo; applyGains(); };
+    vol.oninput = () => { o.vol = +vol.value; applyGains(); };
+    mix.stems.push(o);
+  });
+  mix.master = mix.stems[0].el;
+  $("mixTitle").textContent = (j.meta && j.meta.title) || "Tracce separate";
+  $("mixLink").textContent = mix.linked ? "registrate dal video" : "";
+  if ((j.gain_db || 0) > 15) setTimeout(() => { if (mix && mix.job === j && !$("mixMsg").textContent)
+    $("mixMsg").textContent = "La registrazione era molto bassa: ho amplificato le tracce di " + Math.round(j.gain_db) + " dB. La prossima volta alza il volume o avvicina il microfono per una separazione più pulita."; }, 0);
+  $("mixFollow").hidden = !mix.linked; $("mixFollow").classList.remove("on");
+  $("mixRate").value = "1"; $("mixMsg").textContent = ""; $("mixer").hidden = false;
+  renderMixAB(); applyGains();
+  // spostamento dei gravi chitarra → basso: impostazione salvata per questa separazione,
+  // altrimenti attivo per le registrazioni da microfono (dove il problema è frequente)
+  const hasXo = mix.stems.some(s => s.name === "guitar") && mix.stems.some(s => s.name === "bass");
+  $("xoRow").hidden = !hasXo;
+  if (hasXo) {
+    const saved = JSON.parse(localStorage.getItem("xover:" + j.id) || "null");
+    const src = (j.meta || {}).source;
+    mix.xoFreq = saved ? saved.f : 250;
+    $("xoFreq").value = String(mix.xoFreq);
+    const hq = j.quality === "alta" || (j.meta || {}).quality === "alta";
+    setXover(saved ? saved.on : (!hq && (src === "mic" || src === "video")), false);
+  }
+}
+/* Crossover Linkwitz-Riley 4° ordine (due Butterworth in serie): le due metà sommate
+   restituiscono la chitarra originale; la metà grave va nel canale del basso. */
+function setXover(on, remember = true) {
+  const g = mix.stems.find(s => s.name === "guitar"), b = mix.stems.find(s => s.name === "bass");
+  if (!g || !b) return;
+  if (!mix.xo) {
+    const mk = type => { const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = Math.SQRT1_2; return f; };
+    mix.xo = { hp: [mk("highpass"), mk("highpass")], lp: [mk("lowpass"), mk("lowpass")] };
+    mix.xo.hp[0].connect(mix.xo.hp[1]); mix.xo.lp[0].connect(mix.xo.lp[1]);
+  }
+  [...mix.xo.hp, ...mix.xo.lp].forEach(f => { f.frequency.value = mix.xoFreq; });
+  g.srcNode.disconnect(); mix.xo.hp[1].disconnect(); mix.xo.lp[1].disconnect();
+  if (on) {
+    g.srcNode.connect(mix.xo.hp[0]); g.srcNode.connect(mix.xo.lp[0]);
+    mix.xo.hp[1].connect(g.gain); mix.xo.lp[1].connect(b.gain);
+  } else g.srcNode.connect(g.gain);
+  mix.xoOn = on; $("xoOn").checked = on;
+  if (remember) localStorage.setItem("xover:" + mix.job.id, JSON.stringify({ on, f: mix.xoFreq }));
+}
+$("xoOn").onchange = e => { if (mix) setXover(e.target.checked); };
+$("xoFreq").onchange = e => { if (mix) { mix.xoFreq = +e.target.value; setXover(mix.xoOn); } };
+function applyGains() {
+  const anySolo = mix.stems.some(s => s.solo);
+  mix.stems.forEach(s => {
+    const on = anySolo ? s.solo : !s.muted;
+    s.gain.gain.setTargetAtTime(on ? s.vol : 0, ctx.currentTime, 0.02);
+    s.row.classList.toggle("off", !on);
+    s.row.querySelector(".m").classList.toggle("on", s.muted);
+    s.row.querySelector(".s").classList.toggle("on", s.solo);
+  });
+}
+function mixSeekTo(t) { mix.stems.forEach(s => { s.el.currentTime = t; }); }
+$("mixPlay").onclick = () => {
+  if (!mix) return; audio();
+  if (mix.follow) { playing ? player.pauseVideo() : player.playVideo(); return; }
+  if (mix.master.paused) { mixSeekTo(mix.master.currentTime); mix.stems.forEach(s => s.el.play().catch(() => {})); }
+  else mix.stems.forEach(s => s.el.pause());
+};
+$("mixSeek").oninput = e => {
+  if (!mix || !mix.master.duration) return;
+  const t = e.target.value / 1000 * mix.master.duration;
+  if (mix.follow) player.seekTo(mix.job.meta.v0 + t, true); else mixSeekTo(t);
+};
+$("mixRate").onchange = e => {
+  if (!mix) return; const r = +e.target.value;
+  if (mix.follow) player.setPlaybackRate(r);
+  mix.stems.forEach(s => { s.el.playbackRate = r; });
+};
+function renderMixAB() {
+  $("mixA").textContent = "A " + (mix && mix.A != null ? fmtMin(mix.A) : "–");
+  $("mixB").textContent = "B " + (mix && mix.B != null ? fmtMin(mix.B) : "–");
+  $("mixLoop").classList.toggle("on", !!(mix && mix.loop));
+}
+$("mixA").onclick = () => { if (mix) { mix.A = mix.master.currentTime; if (mix.B != null && mix.B <= mix.A) mix.B = null; renderMixAB(); } };
+$("mixB").onclick = () => { if (mix && mix.A != null && mix.master.currentTime > mix.A) { mix.B = mix.master.currentTime; renderMixAB(); } };
+$("mixLoop").onclick = () => { if (mix) { mix.loop = !mix.loop; renderMixAB(); } };
+$("mixFollow").onclick = () => setFollow(!(mix && mix.follow));
+function setFollow(on) {
+  if (!mix || !mix.linked) return;
+  if (on && !(player && ready && videoId === mix.job.meta.videoId)) { $("mixMsg").textContent = "Apri prima il video da cui hai registrato queste tracce."; return; }
+  mix.follow = on; $("mixFollow").classList.toggle("on", on);
+  if (player && ready) on ? player.mute() : player.unMute();
+  mix.stems.forEach(s => s.el.pause());
+  $("mixMsg").textContent = on ? "Il video è muto e senti le tracce separate, agganciate al video (anche nei loop e rallentato). Silenzia quella che vuoi suonare tu." : "";
+}
+setInterval(() => {
+  if (!mix) return;
+  const m = mix.master, dur = m.duration || 0;
+  if (mix.follow && player && ready) {
+    const t = videoTime() - mix.job.meta.v0, rate = player.getPlaybackRate();
+    const inside = playing && t >= 0 && t < dur - 0.05;
+    mix.stems.forEach(s => {
+      if (!inside) { if (!s.el.paused) s.el.pause(); return; }
+      if (s.el.playbackRate !== rate) s.el.playbackRate = rate;
+      if (s.el.paused) { s.el.currentTime = t; s.el.play().catch(() => {}); }
+      else if (Math.abs(s.el.currentTime - t) > 0.08) s.el.currentTime = t;
+    });
+  } else if (!m.paused) {
+    if (mix.loop && mix.A != null && mix.B != null && m.currentTime >= mix.B) mixSeekTo(mix.A);
+    else mix.stems.forEach(s => { if (s.el !== m && Math.abs(s.el.currentTime - m.currentTime) > 0.05) s.el.currentTime = m.currentTime; });
+  }
+  const cur = mix.follow && player && ready ? videoTime() - mix.job.meta.v0 : m.currentTime;
+  if (dur) { $("mixSeek").value = Math.round(Math.max(0, Math.min(1, cur / dur)) * 1000); $("mixTime").textContent = fmtMin(cur) + " / " + fmtMin(dur); }
+  $("mixPlay").textContent = (mix.follow ? playing : !m.paused) ? "❚❚" : "▶︎";
+}, 100);
+
+$("mixBpm").onclick = async () => {
+  if (!mix) return;
+  const d = mix.job.stems.find(s => s.name === "drums");
+  if (!d) return;
+  $("mixMsg").textContent = "Analizzo la traccia della batteria…";
+  try {
+    const buf = await audio().decodeAudioData(await (await fetch(d.url)).arrayBuffer());
+    const a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a, x = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) x[i] = 0.5 * (a[i] + b[i]);
+    const linked = mix.linked && videoId === mix.job.meta.videoId, v0 = linked ? mix.job.meta.v0 : 0;
+    const r = analyzeBeats(x, buf.sampleRate, s => v0 + s / buf.sampleRate, st.beats);
+    if (!r) { $("mixMsg").textContent = "Nella batteria non trovo un ritmo regolare."; return; }
+    if (linked) { applyDetect(r, true); $("mixMsg").textContent = "BPM e battiti impostati sul video: vedi il Metronomo."; }
+    else { setBpm(r.bpm); $("mixMsg").textContent = "Circa " + r.bpm.toLocaleString("it-IT", { maximumFractionDigits: 1 }) + " BPM, impostati sul metronomo."; }
+  } catch (e) { $("mixMsg").textContent = "Analisi non riuscita: " + e.message; }
+};
+
+/* --- separazioni salvate nel telefono --- */
+async function loadJobList() {
+  try {
+    const list = await Local.list();
+    $("recentBox").hidden = !list.length;
+    const ul = $("jobList"); ul.innerHTML = "";
+    list.forEach(j => {
+      const li = document.createElement("li");
+      const ic = document.createElement("div"); ic.textContent = SRC_ICON[(j.meta || {}).source] || "🎵"; ic.style.cssText = "width:28px;text-align:center;font-size:18px";
+      const t = document.createElement("div"); t.className = "t";
+      const b = document.createElement("b"); b.textContent = (j.meta && j.meta.title) || "Senza titolo";
+      const m = document.createElement("span");
+      m.textContent = new Date((j.finished || j.created) * 1000).toLocaleDateString("it-IT") + " · " + fmtMin(j.duration) + " · " + (j.stems || []).length + " tracce";
+      t.append(b, m);
+      const del = document.createElement("button"); del.textContent = "✕"; del.title = "Elimina";
+      del.onclick = async ev => {
+        ev.stopPropagation();
+        if (!confirm("Eliminare le tracce di “" + b.textContent + "”?")) return;
+        await Local.remove(j.id);
+        if (mix && mix.job.id === j.id) closeMixer();
+        loadJobList();
+      };
+      li.onclick = () => openMixer(j);
+      li.append(ic, t, del); ul.appendChild(li);
+    });
+  } catch (e) { $("recentBox").hidden = true; }
+}
+checkServer();
+
+/* ---------- Accordatore (YIN) ---------- */
+const NAMES_IT = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
+const NAMES_EN = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const TUNINGS = { // note MIDI
+  guitar: [40, 45, 50, 55, 59, 64], bass4: [28, 33, 38, 43], bass5: [23, 28, 33, 38, 43],
+  uke: [67, 60, 64, 69], chrom: []
+};
+let micOn = false, analyser = null, tBuf = null, hist = [], tunerTimer = null, micStream = null;
+
+function renderStrings(activeMidi, cents) {
+  const box = $("strings"); box.innerHTML = "";
+  const list = TUNINGS[$("inst").value];
+  let near = null;
+  if (activeMidi != null && list.length) near = list.reduce((a, b) => Math.abs(b - activeMidi) < Math.abs(a - activeMidi) ? b : a);
+  list.forEach(m => {
+    const b = document.createElement("button");
+    b.textContent = NAMES_IT[m % 12] + (Math.floor(m / 12) - 1);
+    if (m === near) b.classList.add(Math.abs(activeMidi - m) < 0.05 ? "tuned" : "near");
+    box.appendChild(b);
+  });
+}
+$("inst").onchange = () => renderStrings(null);
+
+function yin(buf, sr) {
+  let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / buf.length);
+  if (rms < 0.01) return null;
+  const minTau = Math.floor(sr / 1200), maxTau = Math.min(Math.floor(sr / 28), buf.length >> 1);
+  const W = buf.length - maxTau, d = new Float32Array(maxTau + 1);
+  for (let tau = 1; tau <= maxTau; tau++) {
+    let s = 0;
+    for (let j = 0; j < W; j++) { const x = buf[j] - buf[j + tau]; s += x * x; }
+    d[tau] = s;
+  }
+  const c = new Float32Array(maxTau + 1); c[0] = 1;
+  let run = 0;
+  for (let tau = 1; tau <= maxTau; tau++) { run += d[tau]; c[tau] = run ? d[tau] * tau / run : 1; }
+  let tau = -1;
+  for (let t = minTau; t < maxTau; t++) {
+    if (c[t] < 0.12) { while (t + 1 < maxTau && c[t + 1] < c[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return null;
+  const a = c[tau - 1], b = c[tau], g = c[tau + 1] ?? b;
+  const shift = (a - g) / (2 * (a - 2 * b + g)) || 0;
+  return sr / (tau + (Math.abs(shift) < 1 ? shift : 0));
+}
+
+function tunerStep() {
+  analyser.getFloatTimeDomainData(tBuf);
+  const f = yin(tBuf, ctx.sampleRate);
+  if (!f) { hist = []; return; }
+  hist.push(f); if (hist.length > 5) hist.shift();
+  const fm = [...hist].sort((a, b) => a - b)[hist.length >> 1];
+  const a4 = parseFloat($("a4").value) || 440;
+  const midi = 69 + 12 * Math.log2(fm / a4), n = Math.round(midi), cents = (midi - n) * 100;
+  $("noteName").innerHTML = NAMES_IT[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1) +
+    "<small>" + NAMES_EN[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1) + "</small>";
+  $("noteName").style.color = Math.abs(cents) < 5 ? "var(--ok)" : Math.abs(cents) < 15 ? "var(--warn)" : "var(--bad)";
+  $("needle").style.left = (50 + Math.max(-50, Math.min(50, cents))) + "%";
+  $("readout").textContent = fm.toFixed(1) + " Hz · " + (cents >= 0 ? "+" : "") + cents.toFixed(0) + " cent";
+  renderStrings(midi, cents);
+}
+
+$("mic").onclick = async () => {
+  const c = audio();
+  if (micOn) {
+    clearInterval(tunerTimer); micStream.getTracks().forEach(t => t.stop());
+    micOn = false; $("mic").textContent = "Attiva microfono"; $("mic").classList.add("primary");
+    return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = c.createMediaStreamSource(micStream);
+    analyser = c.createAnalyser(); analyser.fftSize = 4096;
+    src.connect(analyser);
+    tBuf = new Float32Array(analyser.fftSize);
+    tunerTimer = setInterval(tunerStep, 70);
+    micOn = true; $("micErr").hidden = true;
+    $("mic").textContent = "Spegni microfono"; $("mic").classList.remove("primary");
+  } catch (e) {
+    $("micErr").textContent = "Microfono non disponibile: " + e.message; $("micErr").hidden = false;
+  }
+};
+
+/* ---------- Avvio ---------- */
+function renderAll() { renderBpm(); renderAB(); }
+renderAll(); renderStrings(null); renderPl();
+</script>
+<script src="score.js"></script>
+<script>
+/* app installabile: il service worker richiede HTTPS (o localhost) */
+if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
